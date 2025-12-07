@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - Stock École</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #16a34a;
+            --text-light: #f8fafc;
+            --muted: #cbd5e1;
+            --dark: #0f172a;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-light);
+            background: var(--dark);
+        }
+        .page {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+            overflow: hidden;
+            isolation: isolate;
+        }
+        .page::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: url("{{ url_for('static', filename='images/approv.png') }}") center/cover no-repeat;
+            transform: scale(1.02);
+            z-index: -2;
+        }
+        .page::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.8), rgba(22, 163, 74, 0.82));
+            z-index: -1;
+        }
+        .brand {
+            position: absolute;
+            top: 24px;
+            left: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: white;
+            display: grid;
+            place-items: center;
+            color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            width: min(1100px, 100%);
+            margin: auto;
+            gap: 24px;
+            padding: 80px 16px 40px;
+            align-items: center;
+        }
+        .panel {
+            color: white;
+        }
+        .panel h1 {
+            font-weight: 800;
+            font-size: clamp(2rem, 4vw + 0.5rem, 3rem);
+            line-height: 1.1;
+            margin-bottom: 16px;
+        }
+        .panel p {
+            color: var(--text-light);
+            opacity: 0.95;
+            margin-bottom: 16px;
+            max-width: 520px;
+        }
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.14);
+            border: 1px solid rgba(255,255,255,0.1);
+            font-weight: 600;
+        }
+        .tag i { color: #fbbf24; }
+
+        .card-glass {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 18px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.35);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            padding: 22px;
+            color: white;
+        }
+        .card-glass h4 {
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .card-glass small {
+            color: var(--muted);
+        }
+        .form-label { font-weight: 600; }
+        .form-control {
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.05);
+            color: white;
+        }
+        .form-control:focus {
+            border-color: rgba(255,255,255,0.5);
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+            background: rgba(255,255,255,0.08);
+        }
+        .form-check-label { color: var(--muted); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #3b82f6);
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            font-weight: 700;
+            box-shadow: 0 15px 30px rgba(37, 99, 235, 0.35);
+        }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-outline-light {
+            border-radius: 12px;
+            font-weight: 700;
+        }
+        .links {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .links a { color: var(--text-light); text-decoration: none; font-weight: 600; }
+        .links a:hover { text-decoration: underline; }
+        .hint {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+        @media (max-width: 768px) {
+            .brand { left: 18px; top: 18px; }
+            .layout { padding-top: 110px; }
+            .links { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="brand">
+            <div class="brand-icon"><i class="fas fa-graduation-cap"></i></div>
+            <span>Stock École</span>
+        </div>
+
+        <div class="layout">
+            <div class="panel">
+                <div class="tag"><i class="fas fa-lock"></i> Accès sécurisé</div>
+                <h1>Connexion à votre espace de gestion scolaire</h1>
+                <p>Retrouvez votre tableau de bord, vos alertes de stock, vos mouvements récents et vos exports en un seul endroit.</p>
+                <div class="tags">
+                    <span class="tag"><i class="fas fa-user-shield"></i>Rôles Admin/Manager/User</span>
+                    <span class="tag"><i class="fas fa-bolt"></i>Suivi en temps réel</span>
+                    <span class="tag"><i class="fas fa-file-export"></i>PDF & Excel</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="card-glass">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h4>Connexion</h4>
+                            <small>Authentifiez-vous pour accéder au tableau de bord.</small>
+                        </div>
+                        <a href="{{ url_for('main.landing') }}" class="btn btn-outline-light btn-sm">← Accueil</a>
+                    </div>
+                    <form method="POST" action="">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            {{ form.username.label(class="form-label") }}
+                            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+                            {% for error in form.username.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.password.label(class="form-label") }}
+                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+                            {% for error in form.password.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3 form-check">
+                            {{ form.remember_me(class="form-check-input") }}
+                            {{ form.remember_me.label(class="form-check-label") }}
+                        </div>
+
+                        <div class="d-grid">
+                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                        </div>
+                    </form>
+
+                    <div class="links">
+                        <a href="{{ url_for('auth.register') }}"><i class="fas fa-user-plus me-1"></i>Créer un compte</a>
+                        <a href="{{ url_for('auth.login') }}"><i class="fas fa-shield-alt me-1"></i>Besoin d'aide ?</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

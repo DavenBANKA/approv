@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Produits - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Gestion des Produits{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{{ url_for('stock.new_product') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>
+        Nouveau produit
+    </a>
+    <a href="{{ url_for('reports.export_stock_excel') }}" class="btn btn-success">
+        <i class="fas fa-file-excel me-1"></i>
+        Exporter Excel
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Filtres -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Rechercher</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ search }}" placeholder="Nom, référence...">
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Catégorie</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">Toutes les catégories</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {{ 'selected' if category.id == category_id }}>
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="low_stock" name="low_stock" 
+                           {{ 'checked' if low_stock_only }}>
+                    <label class="form-check-label" for="low_stock">
+                        Stock faible uniquement
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-1"></i>
+                        Filtrer
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Liste des produits -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-boxes me-2"></i>
+            Liste des produits ({{ products.total }} résultats)
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if products.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Catégorie</th>
+                        <th>Fournisseur</th>
+                        <th>Stock actuel</th>
+                        <th>Seuil d'alerte</th>
+                        <th>Prix unitaire</th>
+                        <th>Valeur stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products.items %}
+                    <tr class="{{ 'low-stock' if product.is_low_stock }}">
+                        <td>
+                            <div>
+                                <strong>{{ product.name }}</strong>
+                                {% if product.is_low_stock %}
+                                <i class="fas fa-exclamation-triangle text-danger ms-1" 
+                                   title="Stock faible"></i>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">
+                                    Réf: {{ product.reference or 'N/A' }} | 
+                                    Unité: {{ product.unit }}
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">
+                                {{ product.category.name if product.category else 'N/A' }}
+                            </span>
+                        </td>
+                        <td>
+                            {{ product.supplier.name if product.supplier else 'N/A' }}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if product.current_stock == 0 else 'warning' if product.is_low_stock else 'success' }}">
+                                {{ product.current_stock }} {{ product.unit }}
+                            </span>
+                        </td>
+                        <td>{{ product.alert_threshold }}</td>
+                        <td>{{ "%.0f"|format(product.unit_price) }} XOF</td>
+                        <td>
+                            <strong>{{ "%.0f"|format(product.stock_value) }} XOF</strong>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('stock.product_detail', id=product.id) }}" 
+                                   class="btn btn-outline-info" title="Détails">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('stock.edit_product', id=product.id) }}" 
+                                   class="btn btn-outline-primary" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('stock.new_movement') }}?product={{ product.id }}&type=IN" 
+                                   class="btn btn-outline-success" title="Entrée stock">
+                                    <i class="fas fa-plus"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('stock.delete_product', id=product.id) }}" 
+                                      class="d-inline" onsubmit="return confirmDelete('Supprimer ce produit ?')">
+                                    <button type="submit" class="btn btn-outline-danger" title="Supprimer">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if products.pages > 1 %}
+        <nav aria-label="Pagination des produits">
+            <ul class="pagination justify-content-center">
+                {% if products.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('stock.products', page=products.prev_num, search=search, category=category_id, low_stock=low_stock_only) }}">
+                        Précédent
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in products.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != products.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('stock.products', page=page_num, search=search, category=category_id, low_stock=low_stock_only) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">…</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if products.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('stock.products', page=products.next_num, search=search, category=category_id, low_stock=low_stock_only) }}">
+                        Suivant
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5>Aucun produit trouvé</h5>
+            <p class="text-muted">Essayez de modifier vos critères de recherche ou ajoutez un nouveau produit.</p>
+            <a href="{{ url_for('stock.new_product') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Ajouter un produit
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

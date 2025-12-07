@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}{{ supplier.name }} - Détails Fournisseur{% endblock %}
+
+{% block page_title %}Détails du Fournisseur{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{{ url_for('suppliers.edit_supplier', id=supplier.id) }}" class="btn btn-primary">
+        <i class="fas fa-edit me-1"></i>
+        Modifier
+    </a>
+    <a href="{{ url_for('reports.new_purchase_order') }}?supplier={{ supplier.id }}" class="btn btn-success">
+        <i class="fas fa-file-invoice me-1"></i>
+        Nouvelle commande
+    </a>
+    <a href="{{ url_for('suppliers.suppliers') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>
+        Retour
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Informations du fournisseur -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Informations générales
+                </h5>
+            </div>
+            <div class="card-body">
+                <h4 class="card-title">
+                    {{ supplier.name }}
+                    {% if not supplier.is_active %}
+                    <span class="badge bg-secondary ms-2">Inactif</span>
+                    {% endif %}
+                </h4>
+                
+                <table class="table table-sm">
+                    {% if supplier.contact_person %}
+                    <tr>
+                        <th><i class="fas fa-user me-2"></i>Contact:</th>
+                        <td>{{ supplier.contact_person }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if supplier.email %}
+                    <tr>
+                        <th><i class="fas fa-envelope me-2"></i>Email:</th>
+                        <td><a href="mailto:{{ supplier.email }}">{{ supplier.email }}</a></td>
+                    </tr>
+                    {% endif %}
+                    {% if supplier.phone %}
+                    <tr>
+                        <th><i class="fas fa-phone me-2"></i>Téléphone:</th>
+                        <td><a href="tel:{{ supplier.phone }}">{{ supplier.phone }}</a></td>
+                    </tr>
+                    {% endif %}
+                    {% if supplier.address %}
+                    <tr>
+                        <th><i class="fas fa-map-marker-alt me-2"></i>Adresse:</th>
+                        <td>{{ supplier.address }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th><i class="fas fa-calendar me-2"></i>Créé le:</th>
+                        <td>{{ supplier.created_at.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistiques -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Statistiques
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">Produits</h6>
+                                <h2 class="mb-0">{{ total_products }}</h2>
+                                <small>références</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card success">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">Commandes</h6>
+                                <h2 class="mb-0">{{ total_orders }}</h2>
+                                <small>total</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card warning">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">En cours</h6>
+                                <h2 class="mb-0">{{ pending_orders }}</h2>
+                                <small>commandes</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Produits du fournisseur -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-boxes me-2"></i>
+                    Produits ({{ products|length }})
+                </h5>
+                <a href="{{ url_for('suppliers.supplier_products', id=supplier.id) }}" class="btn btn-sm btn-outline-primary">
+                    Voir tout
+                </a>
+            </div>
+            <div class="card-body">
+                {% if products %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Stock</th>
+                                <th>Prix</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products[:10] %}
+                            <tr class="{{ 'low-stock' if product.is_low_stock }}">
+                                <td>
+                                    <a href="{{ url_for('stock.product_detail', id=product.id) }}">
+                                        <strong>{{ product.name }}</strong>
+                                    </a>
+                                    {% if product.is_low_stock %}
+                                    <i class="fas fa-exclamation-triangle text-warning ms-1" title="Stock faible"></i>
+                                    {% endif %}
+                                    <br>
+                                    <small class="text-muted">{{ product.reference or 'N/A' }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if product.current_stock == 0 else 'warning' if product.is_low_stock else 'success' }}">
+                                        {{ product.current_stock }} {{ product.unit }}
+                                    </span>
+                                </td>
+                                <td>{{ "%.0f"|format(product.unit_price) }} XOF</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-boxes fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">Aucun produit associé</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Dernières commandes -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-invoice me-2"></i>
+                    Dernières commandes
+                </h5>
+                <a href="{{ url_for('reports.purchase_orders', supplier=supplier.id) }}" class="btn btn-sm btn-outline-primary">
+                    Voir tout
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>N° Commande</th>
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th>Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('reports.purchase_order_detail', id=order.id) }}">
+                                        <strong>{{ order.order_number }}</strong>
+                                    </a>
+                                </td>
+                                <td>{{ order.order_date.strftime('%d/%m/%Y') }}</td>
+                                <td>
+                                    {% set status_colors = {
+                                        'DRAFT': 'secondary',
+                                        'SENT': 'primary',
+                                        'RECEIVED': 'success',
+                                        'CANCELLED': 'danger'
+                                    } %}
+                                    {% set status_labels = {
+                                        'DRAFT': 'Brouillon',
+                                        'SENT': 'Envoyé',
+                                        'RECEIVED': 'Reçu',
+                                        'CANCELLED': 'Annulé'
+                                    } %}
+                                    <span class="badge bg-{{ status_colors.get(order.status, 'secondary') }}">
+                                        {{ status_labels.get(order.status, order.status) }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ "%.0f"|format(order.total_amount) }} XOF</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-file-invoice fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">Aucune commande</p>
+                    <a href="{{ url_for('reports.new_purchase_order') }}?supplier={{ supplier.id }}" class="btn btn-sm btn-primary">
+                        Créer une commande
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

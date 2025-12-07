@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Mouvements de Stock - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Mouvements de Stock{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('stock.new_movement') }}" class="btn btn-primary">
+    <i class="fas fa-plus me-1"></i>
+    Nouveau mouvement
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Filtres -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="type" class="form-label">Type de mouvement</label>
+                <select class="form-select" id="type" name="type">
+                    <option value="">Tous les types</option>
+                    <option value="IN" {{ 'selected' if movement_type == 'IN' }}>Entrées</option>
+                    <option value="OUT" {{ 'selected' if movement_type == 'OUT' }}>Sorties</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="product" class="form-label">Produit</label>
+                <select class="form-select" id="product" name="product">
+                    <option value="">Tous les produits</option>
+                    {% for product in products %}
+                    <option value="{{ product.id }}" {{ 'selected' if product.id == product_id }}>
+                        {{ product.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-search me-1"></i>
+                        Filtrer
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Liste des mouvements -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-exchange-alt me-2"></i>
+            Historique des mouvements ({{ movements.total }} résultats)
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if movements.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Produit</th>
+                        <th>Type</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire</th>
+                        <th>Valeur totale</th>
+                        <th>Motif</th>
+                        <th>Créé par</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements.items %}
+                    <tr>
+                        <td>
+                            <strong>{{ movement.created_at.strftime('%d/%m/%Y') }}</strong>
+                            <br>
+                            <small class="text-muted">{{ movement.created_at.strftime('%H:%M') }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ movement.product.name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ movement.product.reference or 'N/A' }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if movement.movement_type == 'IN' else 'info' }}">
+                                <i class="fas fa-{{ 'plus' if movement.movement_type == 'IN' else 'minus' }} me-1"></i>
+                                {{ 'Entrée' if movement.movement_type == 'IN' else 'Sortie' }}
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ movement.quantity }}</strong> {{ movement.product.unit }}
+                        </td>
+                        <td>
+                            {% if movement.unit_price %}
+                            {{ "%.0f"|format(movement.unit_price) }} XOF
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movement.total_value > 0 %}
+                            <strong>{{ "%.0f"|format(movement.total_value) }} XOF</strong>
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ movement.reason or 'Non spécifié' }}
+                            {% if movement.notes %}
+                            <br>
+                            <small class="text-muted">{{ movement.notes }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.created_by or 'Système' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if movements.pages > 1 %}
+        <nav aria-label="Pagination des mouvements">
+            <ul class="pagination justify-content-center">
+                {% if movements.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('stock.movements', page=movements.prev_num, type=movement_type, product=product_id) }}">
+                        Précédent
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in movements.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != movements.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('stock.movements', page=page_num, type=movement_type, product=product_id) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">…</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if movements.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('stock.movements', page=movements.next_num, type=movement_type, product=product_id) }}">
+                        Suivant
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5>Aucun mouvement trouvé</h5>
+            <p class="text-muted">Essayez de modifier vos critères de recherche ou enregistrez un nouveau mouvement.</p>
+            <a href="{{ url_for('stock.new_movement') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Nouveau mouvement
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

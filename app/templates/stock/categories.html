@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Catégories - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Gestion des Catégories{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('stock.new_category') }}" class="btn btn-primary">
+    <i class="fas fa-plus me-1"></i>
+    Nouvelle catégorie
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-tags me-2"></i>
+            Liste des catégories
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if categories %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th>Nombre de produits</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                    <tr>
+                        <td>
+                            <strong>{{ category.name }}</strong>
+                        </td>
+                        <td>{{ category.description or 'Aucune description' }}</td>
+                        <td>
+                            <span class="badge bg-info">
+                                {{ category.products|length }} produits
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('stock.edit_category', id=category.id) }}" 
+                                   class="btn btn-outline-primary" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('stock.products', category=category.id) }}" 
+                                   class="btn btn-outline-info" title="Voir les produits">
+                                    <i class="fas fa-boxes"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+            <h5>Aucune catégorie</h5>
+            <p class="text-muted">Créez votre première catégorie pour organiser vos produits.</p>
+            <a href="{{ url_for('stock.new_category') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Créer une catégorie
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

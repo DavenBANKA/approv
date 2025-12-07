@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des utilisateurs - Administration{% endblock %}
+
+{% block page_title %}Gestion des utilisateurs{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('admin.system_info') }}" class="btn btn-info">
+    <i class="fas fa-info-circle me-2"></i>
+    Infos système
+</a>
+<a href="{{ url_for('admin.activity_logs') }}" class="btn btn-secondary">
+    <i class="fas fa-history me-2"></i>
+    Journal d'activité
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-users me-2"></i>
+            Liste des utilisateurs ({{ users|length }})
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Utilisateur</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Statut</th>
+                        <th>Créé le</th>
+                        <th>Dernière connexion</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr class="{{ 'table-warning' if not user.is_active else '' }}">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-circle me-2">
+                                    {{ user.first_name[0] }}{{ user.last_name[0] }}
+                                </div>
+                                <div>
+                                    <strong>{{ user.full_name }}</strong><br>
+                                    <small class="text-muted">@{{ user.username }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if user.role == 'admin' else 'warning' if user.role == 'manager' else 'info' }}">
+                                <i class="fas fa-{{ 'crown' if user.role == 'admin' else 'user-tie' if user.role == 'manager' else 'user' }} me-1"></i>
+                                {{ user.role.title() }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if user.is_active else 'danger' }}">
+                                <i class="fas fa-{{ 'check-circle' if user.is_active else 'times-circle' }} me-1"></i>
+                                {{ 'Actif' if user.is_active else 'Inactif' }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            {% if user.last_login %}
+                                {{ user.last_login.strftime('%d/%m/%Y %H:%M') }}
+                            {% else %}
+                                <span class="text-muted">Jamais</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.id != current_user.id %}
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('admin.toggle_user_status', id=user.id) }}" 
+                                   class="btn btn-outline-{{ 'danger' if user.is_active else 'success' }}"
+                                   onclick="return confirm('Êtes-vous sûr de vouloir {% if user.is_active %}désactiver{% else %}activer{% endif %} cet utilisateur ?')">
+                                    <i class="fas fa-{{ 'ban' if user.is_active else 'check' }}"></i>
+                                </a>
+                                
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                        <i class="fas fa-user-cog"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        {% if user.role != 'user' %}
+                                        <li><a class="dropdown-item" href="{{ url_for('admin.change_user_role', id=user.id, role='user') }}">
+                                            <i class="fas fa-user me-2"></i>Utilisateur
+                                        </a></li>
+                                        {% endif %}
+                                        {% if user.role != 'manager' %}
+                                        <li><a class="dropdown-item" href="{{ url_for('admin.change_user_role', id=user.id, role='manager') }}">
+                                            <i class="fas fa-user-tie me-2"></i>Gestionnaire
+                                        </a></li>
+                                        {% endif %}
+                                        {% if user.role != 'admin' %}
+                                        <li><a class="dropdown-item" href="{{ url_for('admin.change_user_role', id=user.id, role='admin') }}"
+                                               onclick="return confirm('Êtes-vous sûr de vouloir donner les droits administrateur à cet utilisateur ?')">
+                                            <i class="fas fa-crown me-2"></i>Administrateur
+                                        </a></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Vous</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+.avatar-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.table-warning {
+    --bs-table-bg: rgba(255, 193, 7, 0.1);
+}
+</style>
+{% endblock %}

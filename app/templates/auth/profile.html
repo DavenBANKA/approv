@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Mon Profil - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Mon Profil{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('auth.edit_profile') }}" class="btn btn-primary">
+    <i class="fas fa-edit me-2"></i>
+    Modifier le profil
+</a>
+<a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary">
+    <i class="fas fa-key me-2"></i>
+    Changer le mot de passe
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-user me-2"></i>
+                    Informations personnelles
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Nom complet</label>
+                            <p class="h5">{{ current_user.full_name }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Nom d'utilisateur</label>
+                            <p class="h6">{{ current_user.username }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Adresse email</label>
+                            <p class="h6">{{ current_user.email }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Rôle</label>
+                            <p>
+                                <span class="badge bg-{{ 'danger' if current_user.role == 'admin' else 'warning' if current_user.role == 'manager' else 'info' }} fs-6">
+                                    <i class="fas fa-{{ 'crown' if current_user.role == 'admin' else 'user-tie' if current_user.role == 'manager' else 'user' }} me-1"></i>
+                                    {{ current_user.role.title() }}
+                                </span>
+                            </p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Statut</label>
+                            <p>
+                                <span class="badge bg-{{ 'success' if current_user.is_active else 'danger' }} fs-6">
+                                    <i class="fas fa-{{ 'check-circle' if current_user.is_active else 'times-circle' }} me-1"></i>
+                                    {{ 'Actif' if current_user.is_active else 'Inactif' }}
+                                </span>
+                            </p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Membre depuis</label>
+                            <p class="h6">{{ current_user.created_at.strftime('%d/%m/%Y') }}</p>
+                        </div>
+                        
+                        {% if current_user.last_login %}
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Dernière connexion</label>
+                            <p class="h6">{{ current_user.last_login.strftime('%d/%m/%Y à %H:%M') }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Permissions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                        <span>Consultation</span>
+                        <i class="fas fa-check text-success"></i>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                        <span>Modification</span>
+                        {% if current_user.can_edit() %}
+                            <i class="fas fa-check text-success"></i>
+                        {% else %}
+                            <i class="fas fa-times text-danger"></i>
+                        {% endif %}
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                        <span>Suppression</span>
+                        {% if current_user.can_delete() %}
+                            <i class="fas fa-check text-success"></i>
+                        {% else %}
+                            <i class="fas fa-times text-danger"></i>
+                        {% endif %}
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center border-0 px-0">
+                        <span>Administration</span>
+                        {% if current_user.has_role('admin') %}
+                            <i class="fas fa-check text-success"></i>
+                        {% else %}
+                            <i class="fas fa-times text-danger"></i>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>
+                    Activité récente
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if current_user.activity_logs %}
+                    {% for log in current_user.activity_logs[:5] %}
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-{{ 'plus' if log.action == 'CREATE' else 'edit' if log.action == 'UPDATE' else 'trash' if log.action == 'DELETE' else 'sign-in-alt' }} text-muted me-2"></i>
+                        <div class="flex-grow-1">
+                            <small class="text-muted">{{ log.created_at.strftime('%d/%m %H:%M') }}</small><br>
+                            <small>{{ log.description }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted mb-0">Aucune activité récente</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}Bon de Commande {{ order.order_number }} - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Bon de Commande {{ order.order_number }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    {% if order.status in ['DRAFT', 'SENT'] %}
+    <a href="{{ url_for('reports.edit_purchase_order', id=order.id) }}" class="btn btn-primary">
+        <i class="fas fa-edit me-1"></i>
+        Modifier
+    </a>
+    {% endif %}
+    <a href="{{ url_for('reports.purchase_order_pdf', id=order.id) }}" class="btn btn-success">
+        <i class="fas fa-file-pdf me-1"></i>
+        Télécharger PDF
+    </a>
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="fas fa-cog me-1"></i>
+            Actions
+        </button>
+        <ul class="dropdown-menu">
+            {% if order.status != 'SENT' %}
+            <li>
+                <a class="dropdown-item" href="{{ url_for('reports.update_order_status', id=order.id, status='SENT') }}">
+                    <i class="fas fa-paper-plane me-2"></i>Marquer comme envoyé
+                </a>
+            </li>
+            {% endif %}
+            {% if order.status != 'RECEIVED' %}
+            <li>
+                <a class="dropdown-item" href="{{ url_for('reports.update_order_status', id=order.id, status='RECEIVED') }}">
+                    <i class="fas fa-check me-2"></i>Marquer comme reçu
+                </a>
+            </li>
+            {% endif %}
+            {% if order.status != 'CANCELLED' %}
+            <li>
+                <a class="dropdown-item text-danger" href="{{ url_for('reports.update_order_status', id=order.id, status='CANCELLED') }}"
+                   onclick="return confirm('Annuler cette commande ?')">
+                    <i class="fas fa-times me-2"></i>Annuler
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </div>
+    <a href="{{ url_for('reports.purchase_orders') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>
+        Retour
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Informations de la commande -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Informations générales
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th>N° Commande:</th>
+                        <td><strong>{{ order.order_number }}</strong></td>
+                    </tr>
+                    <tr>
+                        <th>Date:</th>
+                        <td>{{ order.order_date.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Statut:</th>
+                        <td>
+                            {% set status_colors = {
+                                'DRAFT': 'secondary',
+                                'SENT': 'primary',
+                                'RECEIVED': 'success',
+                                'CANCELLED': 'danger'
+                            } %}
+                            {% set status_labels = {
+                                'DRAFT': 'Brouillon',
+                                'SENT': 'Envoyé',
+                                'RECEIVED': 'Reçu',
+                                'CANCELLED': 'Annulé'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(order.status, 'secondary') }}">
+                                {{ status_labels.get(order.status, order.status) }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Fournisseur:</th>
+                        <td>
+                            <a href="{{ url_for('suppliers.supplier_detail', id=order.supplier.id) }}">
+                                <strong>{{ order.supplier.name }}</strong>
+                            </a>
+                        </td>
+                    </tr>
+                    {% if order.supplier.contact_person %}
+                    <tr>
+                        <th>Contact:</th>
+                        <td>{{ order.supplier.contact_person }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if order.supplier.email %}
+                    <tr>
+                        <th>Email:</th>
+                        <td><a href="mailto:{{ order.supplier.email }}">{{ order.supplier.email }}</a></td>
+                    </tr>
+                    {% endif %}
+                    {% if order.supplier.phone %}
+                    <tr>
+                        <th>Téléphone:</th>
+                        <td><a href="tel:{{ order.supplier.phone }}">{{ order.supplier.phone }}</a></td>
+                    </tr>
+                    {% endif %}
+                    {% if order.expected_delivery %}
+                    <tr>
+                        <th>Livraison prévue:</th>
+                        <td>{{ order.expected_delivery.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if order.actual_delivery %}
+                    <tr>
+                        <th>Livraison réelle:</th>
+                        <td>{{ order.actual_delivery.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <th>Créé par:</th>
+                        <td>{{ order.created_by or 'Système' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Résumé de la commande -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Résumé de la commande
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">Articles</h6>
+                                <h2 class="mb-0">{{ order.total_items }}</h2>
+                                <small>unités</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card success">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">Références</h6>
+                                <h2 class="mb-0">{{ order.items|length }}</h2>
+                                <small>produits</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card warning">
+                            <div class="text-center">
+                                <h6 class="text-uppercase mb-1">Total</h6>
+                                <h2 class="mb-0">{{ "%.0f"|format(order.total_amount) }}</h2>
+                                <small>XOF</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Articles commandés -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>
+            Articles commandés
+        </h5>
+        {% if order.status in ['DRAFT', 'SENT'] %}
+        <a href="{{ url_for('reports.edit_purchase_order', id=order.id) }}" class="btn btn-sm btn-primary">
+            <i class="fas fa-plus me-1"></i>
+            Ajouter un article
+        </a>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if order.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Référence</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire</th>
+                        <th>Total</th>
+                        {% if order.status == 'RECEIVED' %}
+                        <th>Reçu</th>
+                        {% endif %}
+                        {% if order.status in ['DRAFT', 'SENT'] %}
+                        <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('stock.product_detail', id=item.product.id) }}">
+                                <strong>{{ item.product.name }}</strong>
+                            </a>
+                            {% if item.product.is_low_stock %}
+                            <i class="fas fa-exclamation-triangle text-warning ms-1" title="Stock faible"></i>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.product.reference or 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-info">
+                                {{ item.quantity }} {{ item.product.unit }}
+                            </span>
+                        </td>
+                        <td>{{ "%.0f"|format(item.unit_price) }} XOF</td>
+                        <td><strong>{{ "%.0f"|format(item.total_price) }} XOF</strong></td>
+                        {% if order.status == 'RECEIVED' %}
+                        <td>
+                            <span class="badge bg-{{ 'success' if item.is_fully_received else 'warning' }}">
+                                {{ item.received_quantity }} / {{ item.quantity }}
+                            </span>
+                        </td>
+                        {% endif %}
+                        {% if order.status in ['DRAFT', 'SENT'] %}
+                        <td>
+                            <form method="POST" action="{{ url_for('reports.delete_purchase_order_item', order_id=order.id, item_id=item.id) }}" 
+                                  class="d-inline" onsubmit="return confirmDelete('Supprimer cet article ?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <th colspan="{{ 4 if order.status in ['DRAFT', 'SENT'] else 3 }}">TOTAL</th>
+                        <th>{{ "%.2f"|format(order.total_amount) }} €</th>
+                        {% if order.status == 'RECEIVED' %}
+                        <th></th>
+                        {% endif %}
+                        {% if order.status in ['DRAFT', 'SENT'] %}
+                        <th></th>
+                        {% endif %}
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-list fa-3x text-muted mb-3"></i>
+            <h5>Aucun article dans cette commande</h5>
+            <p class="text-muted">Ajoutez des articles à votre bon de commande.</p>
+            {% if order.status in ['DRAFT', 'SENT'] %}
+            <a href="{{ url_for('reports.edit_purchase_order', id=order.id) }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Ajouter des articles
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Notes -->
+{% if order.notes %}
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-sticky-note me-2"></i>
+            Notes
+        </h5>
+    </div>
+    <div class="card-body">
+        <p class="mb-0">{{ order.notes }}</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

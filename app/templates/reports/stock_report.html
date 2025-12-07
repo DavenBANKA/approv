@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Rapport de Stock - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Rapport de Stock{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{{ url_for('reports.stock_report_pdf') }}" class="btn btn-danger">
+        <i class="fas fa-file-pdf me-1"></i>
+        Export PDF
+    </a>
+    <a href="{{ url_for('reports.stock_report_excel') }}" class="btn btn-success">
+        <i class="fas fa-file-excel me-1"></i>
+        Export Excel
+    </a>
+    <button type="button" class="btn btn-info" onclick="window.print()">
+        <i class="fas fa-print me-1"></i>
+        Imprimer
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Statistiques générales -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-uppercase mb-1">Total Produits</h6>
+                    <h3 class="mb-0">{{ total_products }}</h3>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-boxes fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card success">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-uppercase mb-1">Valeur Totale</h6>
+                    <h3 class="mb-0">{{ "%.0f"|format(total_stock_value) }} XOF</h3>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-coins fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card {{ 'danger' if low_stock_count > 0 else 'warning' }}">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-uppercase mb-1">Alertes Stock</h6>
+                    <h3 class="mb-0">{{ low_stock_count }}</h3>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-triangle fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card info">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <h6 class="text-uppercase mb-1">Catégories</h6>
+                    <h3 class="mb-0">{{ category_stats|length }}</h3>
+                </div>
+                <div class="flex-shrink-0">
+                    <i class="fas fa-tags fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Répartition par catégorie -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>
+                    Répartition par Catégorie
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if category_stats %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Catégorie</th>
+                                    <th class="text-center">Nombre de Produits</th>
+                                    <th class="text-end">Valeur Stock (XOF)</th>
+                                    <th class="text-center">Pourcentage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in category_stats %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ category[0] }}</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-primary">{{ category[1] }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>{{ "%.0f"|format(category[2] or 0) }} XOF</strong>
+                                    </td>
+                                    <td class="text-center">
+                                        {% set percentage = ((category[2] or 0) / total_stock_value * 100) if total_stock_value > 0 else 0 %}
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 style="width: {{ percentage }}%"
+                                                 aria-valuenow="{{ percentage }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                                {{ "%.1f"|format(percentage) }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-pie fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Aucune donnée de catégorie disponible</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Produits en alerte -->
+{% if low_stock_products %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Produits en Alerte de Stock
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Référence</th>
+                                <th>Catégorie</th>
+                                <th class="text-center">Stock Actuel</th>
+                                <th class="text-center">Seuil d'Alerte</th>
+                                <th class="text-end">Prix Unitaire</th>
+                                <th class="text-end">Valeur Stock</th>
+                                <th class="text-center">Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in low_stock_products %}
+                            <tr class="{{ 'table-danger' if product.current_stock == 0 else 'table-warning' }}">
+                                <td>
+                                    <strong>{{ product.name }}</strong>
+                                    {% if product.description %}
+                                    <br><small class="text-muted">{{ product.description[:50] }}...</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code>{{ product.reference or 'N/A' }}</code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-{{ 'danger' if product.current_stock == 0 else 'warning' }}">
+                                        {{ product.current_stock }} {{ product.unit }}
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {{ product.alert_threshold }} {{ product.unit }}
+                                </td>
+                                <td class="text-end">
+                                    {{ "%.0f"|format(product.unit_price) }} XOF
+                                </td>
+                                <td class="text-end">
+                                    <strong>{{ "%.0f"|format(product.current_stock * product.unit_price) }} XOF</strong>
+                                </td>
+                                <td class="text-center">
+                                    {% if product.current_stock == 0 %}
+                                        <span class="badge bg-danger">Rupture</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Stock faible</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Informations du rapport -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Informations du Rapport</h6>
+                        <p class="mb-1"><strong>Date de génération:</strong> {{ current_datetime.strftime('%d/%m/%Y %H:%M') }}</p>
+                        <p class="mb-1"><strong>Utilisateur:</strong> {{ current_user.full_name }}</p>
+                        <p class="mb-0"><strong>Rôle:</strong> {{ current_user.role.title() }}</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <h6>Résumé</h6>
+                        <p class="mb-1"><strong>Total produits actifs:</strong> {{ total_products }}</p>
+                        <p class="mb-1"><strong>Valeur totale du stock:</strong> {{ "%.0f"|format(total_stock_value) }} XOF</p>
+                        <p class="mb-0"><strong>Produits en alerte:</strong> {{ low_stock_count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Fonction pour l'impression
+window.addEventListener('beforeprint', function() {
+    document.querySelector('.btn-group').style.display = 'none';
+});
+
+window.addEventListener('afterprint', function() {
+    document.querySelector('.btn-group').style.display = 'block';
+});
+</script>
+{% endblock %}

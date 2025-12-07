@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier Bon de Commande {{ order.order_number }} - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Modifier Bon de Commande {{ order.order_number }}{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('reports.purchase_order_detail', id=order.id) }}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left me-1"></i>
+    Retour aux détails
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Informations de la commande -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Modifier les informations
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.supplier_id.label(class="form-label") }}
+                        {{ form.supplier_id(class="form-select" + (" is-invalid" if form.supplier_id.errors else "")) }}
+                        {% if form.supplier_id.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.supplier_id.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.expected_delivery.label(class="form-label") }}
+                        {{ form.expected_delivery(class="form-control" + (" is-invalid" if form.expected_delivery.errors else "")) }}
+                        {% if form.expected_delivery.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.expected_delivery.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.created_by.label(class="form-label") }}
+                        {{ form.created_by(class="form-control", placeholder="Nom de la personne") }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.notes.label(class="form-label") }}
+                        {{ form.notes(class="form-control", rows="3", placeholder="Notes additionnelles...") }}
+                    </div>
+                    
+                    <button type="submit" name="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>
+                        Enregistrer les modifications
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Ajouter un article -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-plus me-2"></i>
+                    Ajouter un article
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ item_form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ item_form.product_id.label(class="form-label") }}
+                        {{ item_form.product_id(class="form-select" + (" is-invalid" if item_form.product_id.errors else "")) }}
+                        {% if item_form.product_id.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in item_form.product_id.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ item_form.quantity.label(class="form-label") }}
+                            {{ item_form.quantity(class="form-control" + (" is-invalid" if item_form.quantity.errors else "")) }}
+                            {% if item_form.quantity.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in item_form.quantity.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ item_form.unit_price.label(class="form-label") }}
+                            <div class="input-group">
+                                {{ item_form.unit_price(class="form-control" + (" is-invalid" if item_form.unit_price.errors else ""), step="0.01") }}
+                                <span class="input-group-text">XOF</span>
+                            </div>
+                            {% if item_form.unit_price.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in item_form.unit_price.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <button type="submit" name="add_item" class="btn btn-success">
+                        <i class="fas fa-plus me-1"></i>
+                        Ajouter l'article
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Articles actuels -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>
+            Articles de la commande
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if order.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Référence</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire</th>
+                        <th>Total</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.product.name }}</strong>
+                            {% if item.product.is_low_stock %}
+                            <i class="fas fa-exclamation-triangle text-warning ms-1" title="Stock faible"></i>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.product.reference or 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-info">
+                                {{ item.quantity }} {{ item.product.unit }}
+                            </span>
+                        </td>
+                        <td>{{ "%.0f"|format(item.unit_price) }} XOF</td>
+                        <td><strong>{{ "%.0f"|format(item.total_price) }} XOF</strong></td>
+                        <td>
+                            <form method="POST" action="{{ url_for('reports.delete_purchase_order_item', order_id=order.id, item_id=item.id) }}" 
+                                  class="d-inline" onsubmit="return confirmDelete('Supprimer cet article ?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <th colspan="4">TOTAL</th>
+                        <th>{{ "%.0f"|format(order.total_amount) }} XOF</th>
+                        <th></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-list fa-3x text-muted mb-3"></i>
+            <h6>Aucun article dans cette commande</h6>
+            <p class="text-muted">Utilisez le formulaire ci-dessus pour ajouter des articles.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

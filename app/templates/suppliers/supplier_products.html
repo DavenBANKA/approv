@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Produits de {{ supplier.name }} - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Produits de {{ supplier.name }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{{ url_for('stock.new_product') }}?supplier={{ supplier.id }}" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>
+        Nouveau produit
+    </a>
+    <a href="{{ url_for('suppliers.supplier_detail', id=supplier.id) }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-1"></i>
+        Retour au fournisseur
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-boxes me-2"></i>
+            Produits de {{ supplier.name }} ({{ products.total }} résultats)
+        </h5>
+        <div class="text-muted">
+            <i class="fas fa-info-circle me-1"></i>
+            Tous les produits fournis par ce fournisseur
+        </div>
+    </div>
+    <div class="card-body">
+        {% if products.items %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Catégorie</th>
+                        <th>Stock actuel</th>
+                        <th>Seuil d'alerte</th>
+                        <th>Prix unitaire</th>
+                        <th>Valeur stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products.items %}
+                    <tr class="{{ 'low-stock' if product.is_low_stock }}">
+                        <td>
+                            <div>
+                                <strong>{{ product.name }}</strong>
+                                {% if product.is_low_stock %}
+                                <i class="fas fa-exclamation-triangle text-danger ms-1" 
+                                   title="Stock faible"></i>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">
+                                    Réf: {{ product.reference or 'N/A' }} | 
+                                    Unité: {{ product.unit }}
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">
+                                {{ product.category.name if product.category else 'N/A' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if product.current_stock == 0 else 'warning' if product.is_low_stock else 'success' }}">
+                                {{ product.current_stock }} {{ product.unit }}
+                            </span>
+                        </td>
+                        <td>{{ product.alert_threshold }}</td>
+                        <td>{{ "%.0f"|format(product.unit_price) }} XOF</td>
+                        <td>
+                            <strong>{{ "%.0f"|format(product.stock_value) }} XOF</strong>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('stock.product_detail', id=product.id) }}" 
+                                   class="btn btn-outline-info" title="Détails">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('stock.edit_product', id=product.id) }}" 
+                                   class="btn btn-outline-primary" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{{ url_for('stock.new_movement') }}?product={{ product.id }}&type=IN" 
+                                   class="btn btn-outline-success" title="Entrée stock">
+                                    <i class="fas fa-plus"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if products.pages > 1 %}
+        <nav aria-label="Pagination des produits">
+            <ul class="pagination justify-content-center">
+                {% if products.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('suppliers.supplier_products', id=supplier.id, page=products.prev_num) }}">
+                        Précédent
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in products.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != products.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('suppliers.supplier_products', id=supplier.id, page=page_num) }}">
+                                {{ page_num }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">…</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if products.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('suppliers.supplier_products', id=supplier.id, page=products.next_num) }}">
+                        Suivant
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-boxes fa-3x text-muted mb-3"></i>
+            <h5>Aucun produit trouvé</h5>
+            <p class="text-muted">Ce fournisseur n'a pas encore de produits associés.</p>
+            <a href="{{ url_for('stock.new_product') }}?supplier={{ supplier.id }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>
+                Ajouter un produit
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

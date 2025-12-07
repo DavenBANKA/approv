@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestion de Stock Scolaire{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;   /* Bleu landing/login */
+            --secondary-color: #16a34a; /* Vert landing/login */
+            --success-color: #16a34a;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #0f172a;
+            --surface: rgba(255,255,255,0.92);
+            --muted: #cbd5e1;
+        }
+        
+        body {
+            background: radial-gradient(circle at 10% 20%, rgba(37,99,235,0.12), transparent 25%),
+                        radial-gradient(circle at 80% 0%, rgba(22,163,74,0.12), transparent 25%),
+                        #0b1220;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #0f172a;
+        }
+        
+        .sidebar {
+            background: linear-gradient(140deg, var(--primary-color), var(--secondary-color));
+            min-height: 100vh;
+            box-shadow: 2px 0 14px rgba(0,0,0,0.12);
+        }
+        
+        .sidebar .nav-link {
+            color: #e2e8f0;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin: 2px 10px;
+            transition: all 0.25s ease;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: rgba(255,255,255,0.14);
+            color: #ffffff;
+            transform: translateX(5px);
+        }
+        
+        .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+        
+        .main-content {
+            padding: 24px;
+            background: #f8fafc;
+            min-height: 100vh;
+        }
+        @media (max-width: 768px) {
+            .main-content { padding: 16px; }
+            .sidebar { min-height: auto; }
+            .sidebar .nav-link { margin: 2px 4px; }
+        }
+        @media (min-width: 768px) {
+            #sidebarMenu {
+                display: block !important;
+            }
+        }
+
+        /* Mobile header */
+        .mobile-header {
+            background: linear-gradient(140deg, var(--primary-color), var(--secondary-color));
+            padding: 12px 16px;
+            color: #fff;
+            position: sticky;
+            top: 0;
+            z-index: 1050;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+        }
+        .brand-icon-sm {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.2);
+            display: grid;
+            place-items: center;
+            color: #fff;
+        }
+        /* Désactiver l'animation du menu pour un repli instantané */
+        #sidebarMenu.collapse {
+            transition: none !important;
+        }
+        
+        .card {
+            border: 1px solid rgba(0,0,0,0.02);
+            border-radius: 18px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            background: var(--surface);
+        }
+        
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 22px 50px rgba(15, 23, 42, 0.16);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 18px 18px 0 0 !important;
+            padding: 15px 20px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), #3b82f6);
+            border: none;
+            border-radius: 12px;
+            padding: 10px 24px;
+            transition: all 0.25s ease;
+            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.28);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 34px rgba(37, 99, 235, 0.35);
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+        }
+        
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .table thead th {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+        
+        .badge {
+            border-radius: 20px;
+            padding: 8px 12px;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stats-card.success {
+            background: linear-gradient(135deg, var(--success-color), #2ecc71);
+        }
+        
+        .stats-card.warning {
+            background: linear-gradient(135deg, var(--warning-color), #e67e22);
+        }
+        
+        .stats-card.danger {
+            background: linear-gradient(135deg, var(--danger-color), #c0392b);
+        }
+        
+        .low-stock {
+            background-color: #fff5f5;
+            border-left: 4px solid var(--danger-color);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-header d-md-none">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <div class="brand-icon-sm">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <strong>Stock École</strong>
+            </div>
+            <button class="btn btn-outline-light btn-sm rounded-3"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#sidebarMenu"
+                    aria-controls="sidebarMenu"
+                    aria-label="Ouvrir le menu"
+                    title="Ouvrir le menu"
+                    aria-expanded="false">
+                <i class="fas fa-bars"></i>
+                <span class="visually-hidden">Ouvrir le menu</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav id="sidebarMenu" class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="text-center mb-4">
+                        <h4 class="text-white">
+                            <i class="fas fa-graduation-cap me-2"></i>
+                            Stock École
+                        </h4>
+                    </div>
+                    
+                    {% if current_user.is_authenticated %}
+                    <div class="text-center mb-3 p-2" style="background-color: rgba(255,255,255,0.1); border-radius: 10px;">
+                        <small class="text-light">Connecté en tant que</small><br>
+                        <strong class="text-white">{{ current_user.full_name }}</strong><br>
+                        <small class="text-info">{{ current_user.role.title() }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    <ul class="nav flex-column">
+                        {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if request.endpoint == 'main.index' }}" href="{{ url_for('main.index') }}">
+                                <i class="fas fa-home"></i>
+                                Tableau de bord
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if 'stock' in request.endpoint }}" href="{{ url_for('stock.products') }}">
+                                <i class="fas fa-boxes"></i>
+                                Produits
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('stock.movements') }}">
+                                <i class="fas fa-exchange-alt"></i>
+                                Mouvements
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('stock.alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                Alertes Stock
+                                {% if low_stock_count > 0 %}
+                                <span class="badge bg-danger ms-2">{{ low_stock_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if 'suppliers' in request.endpoint }}" href="{{ url_for('suppliers.suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                Fournisseurs
+                            </a>
+                        </li>
+                        {% if current_user.has_role('admin') or current_user.has_role('manager') %}
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if 'reports' in request.endpoint }}" href="{{ url_for('reports.purchase_orders') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                Bons de commande
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('stock.categories') }}">
+                                <i class="fas fa-tags"></i>
+                                Catégories
+                            </a>
+                        </li>
+                        {% if current_user.has_role('admin') or current_user.has_role('manager') %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('reports.stock_report') }}">
+                                <i class="fas fa-chart-bar"></i>
+                                Rapports
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if current_user.has_role('admin') %}
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if 'admin' in request.endpoint }}" href="{{ url_for('admin.users') }}">
+                                <i class="fas fa-users-cog"></i>
+                                Administration
+                            </a>
+                        </li>
+                        {% endif %}
+                        <hr class="text-light">
+                        <li class="nav-item">
+                            <a class="nav-link {{ 'active' if 'auth.profile' in request.endpoint }}" href="{{ url_for('auth.profile') }}">
+                                <i class="fas fa-user"></i>
+                                Mon Profil
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt"></i>
+                                Déconnexion
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="fas fa-sign-in-alt"></i>
+                                Connexion
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">
+                                <i class="fas fa-user-plus"></i>
+                                Créer un compte
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top Navigation -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">{% block page_title %}Tableau de bord{% endblock %}</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        {% block page_actions %}{% endblock %}
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{{ 'exclamation-circle' if category == 'error' else 'check-circle' if category == 'success' else 'info-circle' }} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Page Content -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script>
+        // Auto-hide alerts after 5 seconds
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+        
+        // Confirmation for delete actions
+        function confirmDelete(message) {
+            return confirm(message || 'Êtes-vous sûr de vouloir supprimer cet élément ?');
+        }
+        
+        // Format numbers
+        function formatNumber(num) {
+            return new Intl.NumberFormat('fr-FR').format(num);
+        }
+        
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('fr-FR', {
+                style: 'currency',
+                currency: 'EUR'
+            }).format(amount);
+        }
+
+        // Fermer le menu mobile après navigation
+        (function() {
+            const sidebarMenu = document.getElementById('sidebarMenu');
+            if (!sidebarMenu) return;
+            const bsCollapse = bootstrap.Collapse.getOrCreateInstance(sidebarMenu, { toggle: false });
+            sidebarMenu.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    if (window.innerWidth < 992 && sidebarMenu.classList.contains('show')) {
+                        bsCollapse.hide();
+                    }
+                });
+            });
+        })();
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

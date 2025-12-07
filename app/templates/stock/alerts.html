@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Alertes Stock - Gestion de Stock Scolaire{% endblock %}
+
+{% block page_title %}Alertes de Stock{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('stock.new_movement') }}" class="btn btn-primary">
+    <i class="fas fa-plus me-1"></i>
+    Nouveau mouvement
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+            Produits en alerte ({{ products|length }})
+        </h5>
+        {% if products %}
+        <span class="badge bg-danger">{{ products|length }} alertes</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if products %}
+        <div class="alert alert-warning">
+            <i class="fas fa-info-circle me-2"></i>
+            Les produits suivants ont atteint ou dépassé leur seuil d'alerte. Il est recommandé de les réapprovisionner.
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Priorité</th>
+                        <th>Produit</th>
+                        <th>Catégorie</th>
+                        <th>Stock actuel</th>
+                        <th>Seuil d'alerte</th>
+                        <th>Fournisseur</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr class="{{ 'table-danger' if product.current_stock == 0 else 'table-warning' }}">
+                        <td>
+                            {% if product.current_stock == 0 %}
+                            <span class="badge bg-danger">RUPTURE</span>
+                            {% else %}
+                            <span class="badge bg-warning">FAIBLE</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ product.name }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    Réf: {{ product.reference or 'N/A' }} | 
+                                    Unité: {{ product.unit }}
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">
+                                {{ product.category.name if product.category else 'N/A' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'danger' if product.current_stock == 0 else 'warning' }} fs-6">
+                                {{ product.current_stock }} {{ product.unit }}
+                            </span>
+                        </td>
+                        <td>{{ product.alert_threshold }} {{ product.unit }}</td>
+                        <td>
+                            {% if product.supplier %}
+                            <div>
+                                <strong>{{ product.supplier.name }}</strong>
+                                {% if product.supplier.phone %}
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-phone"></i> {{ product.supplier.phone }}
+                                </small>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Aucun fournisseur</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('stock.new_movement') }}?product={{ product.id }}&type=IN" 
+                                   class="btn btn-success" title="Entrée de stock">
+                                    <i class="fas fa-plus"></i>
+                                    Stock
+                                </a>
+                                {% if product.supplier %}
+                                <a href="{{ url_for('reports.new_purchase_order') }}?supplier={{ product.supplier.id }}" 
+                                   class="btn btn-primary" title="Créer bon de commande">
+                                    <i class="fas fa-file-invoice"></i>
+                                    Commande
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('stock.product_detail', id=product.id) }}" 
+                                   class="btn btn-outline-info" title="Détails">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="mt-4">
+            <h6>Actions recommandées :</h6>
+            <ul class="list-unstyled">
+                <li class="mb-2">
+                    <i class="fas fa-plus text-success me-2"></i>
+                    <strong>Entrée de stock :</strong> Enregistrer une réception de marchandises
+                </li>
+                <li class="mb-2">
+                    <i class="fas fa-file-invoice text-primary me-2"></i>
+                    <strong>Bon de commande :</strong> Créer une commande auprès du fournisseur
+                </li>
+                <li class="mb-2">
+                    <i class="fas fa-edit text-warning me-2"></i>
+                    <strong>Ajuster seuil :</strong> Modifier le seuil d'alerte si nécessaire
+                </li>
+            </ul>
+        </div>
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+            <h4 class="text-success">Aucune alerte de stock !</h4>
+            <p class="text-muted">Tous vos produits ont un niveau de stock suffisant.</p>
+            <a href="{{ url_for('stock.products') }}" class="btn btn-primary">
+                <i class="fas fa-boxes me-1"></i>
+                Voir tous les produits
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

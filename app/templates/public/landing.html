@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accueil - Gestion de Stock</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #16a34a;
+            --text-light: #f8fafc;
+            --muted: #cbd5e1;
+            --dark: #0f172a;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-light);
+            background: var(--dark);
+        }
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            isolation: isolate;
+            padding: 32px 0 96px;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: url("{{ url_for('static', filename='images/approv.png') }}") center/cover no-repeat;
+            transform: scale(1.02);
+            z-index: -2;
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.78), rgba(22, 163, 74, 0.82));
+            z-index: -1;
+        }
+        .brand {
+            position: absolute;
+            top: 24px;
+            left: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: white;
+            display: grid;
+            place-items: center;
+            color: var(--primary);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+        }
+        .nav-links {
+            position: absolute;
+            top: 24px;
+            right: 32px;
+            display: flex;
+            gap: 12px;
+        }
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            padding: 10px 14px;
+            border-radius: 999px;
+            font-weight: 600;
+            transition: background 0.2s ease;
+        }
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .nav-links .btn-login {
+            background: white;
+            color: #0f172a;
+            padding: 10px 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .hero-content {
+            max-width: 720px;
+            padding: 32px;
+        }
+        .hero h1 {
+            font-size: clamp(2.2rem, 4vw + 1rem, 3.5rem);
+            font-weight: 800;
+            margin-bottom: 16px;
+            line-height: 1.1;
+        }
+        .hero p {
+            font-size: 1.05rem;
+            opacity: 0.96;
+            margin-bottom: 28px;
+        }
+        .cta-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        .btn-ghost {
+            border: 2px solid rgba(255,255,255,0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+        .btn-ghost:hover {
+            background: rgba(255,255,255,0.12);
+            transform: translateY(-1px);
+        }
+        .btn-solid {
+            background: var(--secondary);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(22, 163, 74, 0.3);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+        .btn-solid:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 34px rgba(22, 163, 74, 0.4);
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(255,255,255,0.14);
+            border-radius: 999px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+        .pill i {
+            color: #fbbf24;
+        }
+        @media (max-width: 768px) {
+            .brand { left: 20px; }
+            .nav-links { right: 20px; }
+            .nav-links a { padding: 10px 12px; }
+            .hero-content { padding: 20px; }
+            .hero h1 { font-size: 2.4rem; }
+            .cta-group { flex-direction: column; }
+        }
+        @media (max-width: 576px) {
+            .brand { left: 14px; top: 14px; }
+            .nav-links { display: none; }
+            .hero { padding: 48px 0 72px; }
+            .hero h1 { font-size: 2.1rem; }
+            .hero p { font-size: 1rem; }
+            .info-strip { margin-top: -40px; }
+            .ticker { animation-duration: 34s; font-size: 0.95rem; }
+        }
+
+        /* Info strip */
+        .info-strip {
+            position: relative;
+            margin-top: -60px;
+            z-index: 2;
+        }
+        .info-strip .inner {
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 18px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+        }
+        .ticker {
+            display: flex;
+            gap: 32px;
+            animation: slide 28s linear infinite;
+            white-space: nowrap;
+            color: var(--muted);
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        .ticker i { color: #22d3ee; margin-right: 8px; }
+        @keyframes slide {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Sections */
+        .section {
+            padding: 72px 16px;
+            background: var(--dark);
+        }
+        .section h2 {
+            color: white;
+            font-weight: 800;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .section p.lead {
+            color: var(--muted);
+            text-align: center;
+            max-width: 760px;
+            margin: 0 auto 40px;
+        }
+        .feature-card {
+            background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 20px;
+            height: 100%;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+            color: var(--text-light);
+        }
+        .feature-card .icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+            background: rgba(37, 99, 235, 0.14);
+            color: #bfdbfe;
+            font-size: 20px;
+        }
+        .feature-card h5 {
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .feature-card p {
+            color: var(--muted);
+            margin: 0;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 18px;
+        }
+        .metric {
+            padding: 16px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            text-align: center;
+        }
+        .metric h3 { margin: 0; color: white; font-weight: 800; }
+        .metric span { color: var(--muted); font-weight: 600; }
+
+        /* Footer */
+        footer {
+            background: #0b1220;
+            color: var(--muted);
+            padding: 48px 16px 32px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        footer h6 {
+            color: white;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        footer a {
+            color: var(--muted);
+            text-decoration: none;
+        }
+        footer a:hover { color: white; }
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.06);
+            margin-top: 24px;
+            padding-top: 16px;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <section class="hero">
+        <div class="brand">
+            <div class="brand-icon">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+            <span>Stock École</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="{{ url_for('auth.login') }}" class="btn-login">Connexion</a>
+            <a href="{{ url_for('auth.register') }}" class="btn-ghost">Inscription</a>
+        </div>
+
+        <div class="hero-content">
+            <div class="pill">
+                <i class="fas fa-lock"></i>
+                Paiement & Stock Scolaire Sécurisés
+            </div>
+            <h1>Gestion & Paiement Scolaire Simple, Sécurisé et Rapide</h1>
+            <p>Centralisez vos stocks scolaires et vos paiements en temps réel. Transparence totale pour les administrateurs, accès fluide pour les parents et les étudiants.</p>
+            <div class="cta-group">
+                <a href="{{ url_for('auth.register') }}" class="btn-ghost">Commencer</a>
+                <a href="{{ url_for('auth.login') }}" class="btn-solid">Connexion</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container info-strip">
+        <div class="inner">
+            <div class="ticker">
+                <span><i class="fas fa-shield-alt"></i>Traçabilité complète des mouvements</span>
+                <span><i class="fas fa-chart-line"></i>Suivi en temps réel des alertes de stock</span>
+                <span><i class="fas fa-user-check"></i>Accès sécurisé par rôles (Admin, Manager, Utilisateur)</span>
+                <span><i class="fas fa-receipt"></i>Exports PDF/Excel prêts pour l’audit</span>
+                <span><i class="fas fa-bell"></i>Notifications d’alerte et commandes en cours</span>
+                <span><i class="fas fa-shield-alt"></i>Traçabilité complète des mouvements</span>
+                <span><i class="fas fa-chart-line"></i>Suivi en temps réel des alertes de stock</span>
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <section class="section">
+            <div class="container">
+                <h2>Une plateforme premium pour votre gestion scolaire</h2>
+                <p class="lead">Automatisez vos stocks, sécurisez les paiements et offrez une expérience fluide aux équipes administratives comme aux étudiants.</p>
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="feature-card h-100">
+                            <div class="icon"><i class="fas fa-lock"></i></div>
+                            <h5>Sécurité & Rôles</h5>
+                            <p>Contrôles d’accès par rôle, journal d’activité, authentification moderne et déconnexion automatique selon vos politiques.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card h-100">
+                            <div class="icon"><i class="fas fa-bolt"></i></div>
+                            <h5>Suivi en temps réel</h5>
+                            <p>Tableau de bord instantané, alertes de seuil, mouvements récents et commandes en cours toujours à jour.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="feature-card h-100">
+                            <div class="icon"><i class="fas fa-file-export"></i></div>
+                            <h5>Exports professionnels</h5>
+                            <p>Rapports PDF et Excel multi-feuilles, prêts pour vos audits et vos présentations à la direction.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="metrics">
+                    <div class="metric">
+                        <h3>+3</h3>
+                        <span>Profils (Admin, Manager, Utilisateur)</span>
+                    </div>
+                    <div class="metric">
+                        <h3>100%</h3>
+                        <span>Traçabilité des mouvements</span>
+                    </div>
+                    <div class="metric">
+                        <h3>24/7</h3>
+                        <span>Accès web sécurisé</span>
+                    </div>
+                    <div class="metric">
+                        <h3>PDF & XLSX</h3>
+                        <span>Exports prêts à l’emploi</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <h6>Stock École</h6>
+                    <p>La solution complète pour gérer vos stocks scolaires, vos commandes et vos paiements en toute sérénité.</p>
+                </div>
+                <div class="col-md-4">
+                    <h6>Navigation</h6>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="{{ url_for('auth.login') }}">Connexion</a>
+                        <a href="{{ url_for('auth.register') }}">Inscription</a>
+                        <a href="{{ url_for('main.index') }}">Tableau de bord</a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h6>Contact</h6>
+                    <div class="d-flex flex-column gap-2">
+                        <span><i class="fas fa-envelope me-2"></i>support@stock-ecole.com</span>
+                        <span><i class="fas fa-phone me-2"></i>+228 90968192</span>
+                        <span><i class="fas fa-map-marker-alt me-2"></i>Lomé, Togo</span>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© {{ current_year if current_year else '' }} Stock École — Tous droits réservés.</span>
+                <span>Sécurité . Traçabilité . Performance</span>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
